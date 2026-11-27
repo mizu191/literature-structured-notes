@@ -1,0 +1,51 @@
+{
+  "case_id": "REPLACE_WITH_INPUT_CASE_ID",
+  "status": "success",
+  "status_reason": "",
+  "result": {
+    "paper_card": {
+      "title": "",
+      "authors": "",
+      "venue_year_doi": "",
+      "research_question": "",
+      "background_gap": "",
+      "data": { "dataset": "", "size": "", "composition": "", "split": "" },
+      "methods": { "approach": "", "conditions": "", "baselines": "", "evaluation": "" },
+      "key_findings": [],
+      "conclusions": "",
+      "limitations": "",
+      "premises_for_conclusions": [],
+      "key_figures_tables": [],
+      "key_concepts_terms": []
+    },
+    "chapter_notes": [
+      {
+        "section_id": "",
+        "title": "",
+        "page_range": "",
+        "purpose": "",
+        "methods": "",
+        "results": [],
+        "conclusion": "",
+        "next_link": "",
+        "key_evidence": []
+      }
+    ],
+    "task_answer": {}
+  },
+  "evidence": [
+    { "claim": "", "kind": "reported", "anchor": { "page": 1, "section": "", "paragraph": 1, "quote": "" } }
+  ],
+  "uncertainty": {
+    "not_reported": [],
+    "uncertain": [],
+    "inferred": [],
+    "conflicts": []
+  },
+  "sources": {
+    "case_json": "/input/case.json",
+    "task_md": "/input/task.md",
+    "paper": "REPLACE_WITH_ACTUAL_PAPER_PATH"
+  },
+  "change_record": []
+}

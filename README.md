@@ -1,0 +1,61 @@
+# literature-structured-notes（文献总结与结构化笔记）
+
+把一篇真实科研论文转换为**与原文章节对齐、字段完备、逐条可回源、可复用可检索**的结构化笔记。这不是"压缩摘要"，而是"精读 + 结构化 + 证据回链"。
+
+## 适用场景
+
+- 文献总结、结构化笔记、论文精读
+- 论文卡片（跨论文可比字段）
+- 章节摘要、知识/术语提取
+- 证据溯源、文献问答与核对
+- 翻译（保留原文锚点）
+
+**不适用**：只需泛读概括的快速摘要、不要求证据定位的纯翻译、非论文材料的闲聊式介绍。
+
+## 目录结构
+
+```
+SKILL.md                         # 技能主体：目标、工作流、任务分派、可复用抽取提示、输出契约、异常处理入口
+references/output-schema.md      # result.json 封套 + 论文卡片字段字典
+references/task-types.md         # 总结/翻译/问答/提取/核对/知识结构化 六类结果契约
+references/anchoring-rules.md    # 证据锚点规则（页/章节/段落/图表/公式/短引文）
+references/exception-handling.md # 扫描件/加密/双栏/图表缺失/超长/非中文等异常
+references/quality-checklist.md  # 对得上/留得住/找得回/用得上 四项自检
+templates/notes.md               # 可编辑 Markdown 笔记模板
+templates/result-envelope.json   # result.json 可复制骨架
+scripts/validate_result.py       # result.json 结构校验（仅标准库）
+assets/example/example.md        # 最小调用示例 + 基线对照（合成示意）
+README.md                        # 本说明
+```
+
+## 使用方法（调用步骤）
+
+1. 准备输入：`/input/case.json`（含 `case_id`、论文路径、`output_contract`）、`/input/task.md`、论文 PDF。
+2. Agent 加载本 Skill（`/skills/weekly-skill/SKILL.md`）。SKILL.md 中的 `references/`、`templates/`、`scripts/`、`assets/` 相对路径均相对于本技能根目录（`/skills/weekly-skill/`）解析。
+3. Agent 按 SKILL.md 工作流执行：读输入 → 抽结构 → 建章节骨架 → 逐章精读 → 填卡片 → 锚点回链 → 标注边界 → 写 result.json → 自检。
+4. 输出：`/app/output/result.json`（机器可读结果）+ `/app/output/notes.md`（可编辑笔记，可选渲染 PDF/PNG 预览）。
+
+## 输入输出契约
+
+- 输入：`/input/case.json`、`/input/task.md`、论文 PDF（真实路径以输入文件为准）。
+- 输出：`/app/output/result.json`，封套字段 `case_id`、`status`、`result`、`evidence`、`uncertainty`、`sources`、`change_record`，外加 `output_contract` 声明的全部字段。字段语义见 `references/output-schema.md`。
+
+## 关键方法
+
+- **章节对齐**：按论文自己的章节建骨架（目的/方法/结果/结论/承接），禁止通用模板。
+- **统一卡片**：研究问题/数据/方法/发现/结论/局限/结论前提/图表/术语 九类字段，跨论文可比。
+- **证据回链**：每条结论给"页 + 章节 + 段落/图表/公式 + 短引文"锚点。
+- **诚实边界**：区分 reported / inferred / not_reported / uncertain / conflicts。
+- **自检校验**：`python scripts/validate_result.py result.json [--warn]`，退出码 0 表示硬性要求满足。
+
+## 依赖与条件
+
+- 运行环境需提供 PDF 文本/渲染工具（`pdf-text-tool`、`pdf-render-tool`、`ocr-tool` 等，由平台提供）。
+- `scripts/validate_result.py` 仅用 Python 标准库；Python 不可用时用 `references/quality-checklist.md` 人工核对。
+- 无第三方依赖、无需联网、无凭据要求。
+
+## 失败处理与自检
+
+- 失败/部分完成必须写 `status` 与 `status_reason`，说明缺什么、为什么、可人工接管位置。
+- 异常处置清单见 `references/exception-handling.md`。
+- 收尾前逐项核对 `references/quality-checklist.md`。
