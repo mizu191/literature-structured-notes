@@ -32,7 +32,7 @@ description: 将一篇真实科研论文转换为“与原文章节对齐、字�
 4. **建章节与问题覆盖清单** —— 对照原文复核 `outline-candidates.json`（它只是启发式候选）；列出论文实际章节和任务问题，标记 `covered / not_present / not_extracted`。双栏论文须对照 `paper-layout.txt` 或渲染页确认阅读顺序。
 5. **主任务优先** —— 按 `references/task-types.md` 先完成题目明确要求的结果：翻译逐段译、问答逐题答、提取逐项核对。只有“总结 / 结构化笔记”或 `output_contract` 明确要求时，才展开完整 `chapter_notes` 与九字段 `paper_card`；不得为无关卡片字段牺牲主任务。
 6. **逐章/逐项抽取** —— 对所需章节或问题抽取目的、方法/条件、结果、结论与关键证据；数值带单位，限制条件和结论前提必须保留。
-7. **锚点回链与边界** —— 每条关键结论按 `references/anchoring-rules.md` 附上 PDF 页序 / 章节 / 块号 / 图表 / 公式 / 短引文。区分 `reported`、`inferred`、`not_reported`、`uncertain`；未报告 ≠ 不存在，不确定不得写成事实。
+7. **锚点回链与证据充分性** —— 每条关键结论按 `references/anchoring-rules.md` 附上 PDF 页序 / 章节 / 块号 / 图表 / 公式 / 短引文；短引文只负责定位，还须给连续 `evidence_text`（足以支持结论的 1–3 句原文）与 `support`（比较对象、条件、数值如何对应结论）。区分 `reported`、`inferred`、`not_reported`、`uncertain`；未报告 ≠ 不存在，不确定不得写成事实。
 8. **更新最终结果与状态** —— 覆盖全部 `output_contract` 字段（字段存在即可；确无内容时保留空结构并说明，禁止为“非空”编造），检查覆盖清单，依据实际完成度写 `success / partial / failed / stuck` 与原因。
 9. **机器核验 + 自检** —— 已生成页级源文本时运行 `python /skills/weekly-skill/scripts/validate_result.py /app/output/result.json --pages /app/work/paper-pages.json --case /input/case.json --report /app/output/verification.json --warn`。任何真实锚点错误须修正或降级；若工具不可用，则记录 `verification_status=not_run`、原因和人工复核范围，不得伪称机器通过。详见 `references/verification.md` 与 `references/quality-checklist.md`。
 10. **可编辑笔记（按任务与预算决定）** —— 需要时另存 `/app/output/notes.md`（模板见 `templates/notes.md`）。若任务要求 Office/slide/图表交付，必须同时给出真实渲染的 PDF/PNG 预览；预算不足时优先保住 `result.json` 与证据，不牺牲主任务。

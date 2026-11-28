@@ -14,6 +14,8 @@
     {
       "claim": "被支撑的关键结论（简短）",
       "kind": "reported | inferred",
+      "support": "该原文为何足以支持此结论；说明比较对象、条件和数值对应关系",
+      "evidence_text": "连续原文证据片段，保留足以支持结论的上下文（通常为 1–3 句）",
       "anchor": {
         "page": "PDF 文件页序（从 1 开始；若印刷页码不同，在 change_record 说明映射）",
         "section": "章节标题/编号",
@@ -96,12 +98,29 @@
   "conclusion": "本章结论",
   "next_link": "本章结论如何引出下一章（承接关系）",
   "key_evidence": [
-    { "claim": "本章关键点", "anchor": { "page": 4, "paragraph": 2, "quote": "..." } }
+    { "claim": "本章关键点", "support": "证据如何支撑该点", "evidence_text": "连续原文片段", "anchor": { "page": 4, "paragraph": 2, "quote": "..." } }
   ]
 }
 ```
 
-## 4. 任务答案（task_answer）
+## 4. 覆盖清单（coverage，防止静默遗漏）
+
+```json
+{
+  "coverage": {
+    "sections": [
+      { "section_id": "3", "title": "Results", "status": "covered | not_present | not_extracted", "reason": "未覆盖时必填" }
+    ],
+    "questions": [
+      { "item": "任务问题或提取项", "status": "answered | not_reported | uncertain", "reason": "未回答或不确定时必填" }
+    ]
+  }
+}
+```
+
+总结/结构化笔记应列出论文全部主要章节；问答、提取、核对任务应列出全部问题或提取项。`covered/answered` 不等于内容正确，仍须有证据；`not_extracted/not_reported/uncertain` 是诚实状态，不得省略条目伪装完成。
+
+## 5. 任务答案（task_answer）
 
 根据 `task.md` 的具体要求映射。常见形态：
 
@@ -112,7 +131,7 @@
 
 只要满足"覆盖任务要求 + 每条可回源 + 边界诚实"，字段名允许按 `output_contract` 调整。
 
-## 5. 字段命名与术语规范
+## 6. 字段命名与术语规范
 
 - 字段名用英文 snake_case 作为机器可读键；`value` 可用中英文混合，优先保留论文原词。
 - 缩写首次出现写全称；同义表述归并到 `synonyms`，避免重复条目与自相矛盾。

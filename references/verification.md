@@ -50,9 +50,10 @@ python "$SKILL_DIR/scripts/validate_result.py" /app/output/result.json \
 1. 封套结构、状态与 `status_reason`；
 2. `case_id` 与输入一致；
 3. `output_contract` 声明字段均已覆盖（顶层或 `result` 内均可；空列表/空对象可以是诚实结果，不强迫编造非空内容）；
-4. 递归收集所有 `anchor`，检查页码范围、可选 `block_id`、逐字短引文；
-5. 论文卡片的研究问题、主要发现、结论、局限、结论前提是否完整；
-6. 结论中的数字是否能在锚定文本中找到（警告级）。
+4. 递归收集所有 `anchor`，检查页码范围、可选 `block_id`、逐字短引文及连续 `evidence_text`；
+5. 检查 `coverage.sections / coverage.questions` 状态合法，未覆盖/未回答项给出原因；
+6. 论文卡片的研究问题、主要发现、结论、局限、结论前提是否完整；
+7. 结论中的数字是否能在锚定文本中找到（警告级）。
 
 退出码：`0` 通过，`1` 有错误或文件不可读，`2` 命令行错误。`verification.json` 记录所有错误、警告与锚点统计，应与 `result.json` 一起保留。
 

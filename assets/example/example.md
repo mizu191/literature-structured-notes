@@ -72,12 +72,21 @@ python /skills/weekly-skill/scripts/validate_result.py /app/output/result.json \
       "key_concepts_terms": [ { "term": "X", "definition": "待测处理", "synonyms": ["treatment"] } ]
     },
     "chapter_notes": [
-      { "section_id": "3", "title": "Results", "page_range": "4-6", "purpose": "报告主实验", "methods": "同 §2", "results": ["X 组准确率 91.2%"], "conclusion": "X 优于 B", "next_link": "为 §4 的结论提供直接证据", "key_evidence": [ { "claim": "X 组准确率 91.2%", "anchor": { "page": 5, "section": "3 Results", "paragraph": 2, "table": "Table 1", "quote": "X reaches 91.2% accuracy" } } ] }
+      { "section_id": "3", "title": "Results", "page_range": "4-6", "purpose": "报告主实验", "methods": "同 §2", "results": ["X 组准确率 91.2%"], "conclusion": "X 优于 B", "next_link": "为 §4 的结论提供直接证据", "key_evidence": [ { "claim": "X 组准确率 91.2%", "support": "Table 1 的 X 行与 accuracy 列对应", "evidence_text": "X reaches 91.2% accuracy under the controlled setting.", "anchor": { "page": 5, "section": "3 Results", "paragraph": 2, "table": "Table 1", "quote": "X reaches 91.2% accuracy" } } ] }
     ],
-    "task_answer": { "summary": "（示意）X 在控制 Z 后显著优于基线 B。" }
+    "task_answer": { "summary": "（示意）X 在控制 Z 后显著优于基线 B。" },
+    "coverage": {
+      "sections": [
+        {"section_id": "1", "title": "Introduction", "status": "covered"},
+        {"section_id": "2", "title": "Methods", "status": "covered"},
+        {"section_id": "3", "title": "Results", "status": "covered"},
+        {"section_id": "4", "title": "Conclusion", "status": "covered"}
+      ],
+      "questions": []
+    }
   },
   "evidence": [
-    { "claim": "X 组准确率 91.2%", "kind": "reported", "anchor": { "page": 5, "section": "3 Results", "table": "Table 1", "quote": "X reaches 91.2% accuracy" } }
+    { "claim": "X 组准确率 91.2%", "kind": "reported", "support": "Table 1 的 X 行与 accuracy 列对应该值", "evidence_text": "Table 1 shows that X reaches 91.2% accuracy under the controlled setting.", "anchor": { "page": 5, "section": "3 Results", "table": "Table 1", "quote": "X reaches 91.2% accuracy" } }
   ],
   "uncertainty": { "not_reported": ["原文未报告置信区间"], "uncertain": [], "inferred": [], "conflicts": [] },
   "sources": { "case_json": "/input/case.json", "task_md": "/input/task.md", "paper": "/input/paper/demo-paper.pdf" },

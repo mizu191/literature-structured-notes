@@ -167,8 +167,30 @@ def main(argv=None):
         for field in missing_fields:
             errors.append(f"output_contract field missing: {field}")
 
+    result_obj = data.get("result") if isinstance(data.get("result"), dict) else {}
+    coverage = result_obj.get("coverage")
+    if coverage is None:
+        if "chapter_notes" in result_obj:
+            warnings.append("chapter-aligned notes lack a section coverage list")
+    elif not isinstance(coverage, dict):
+        errors.append("result.coverage must be an object")
+    else:
+        for group, allowed, incomplete in (
+            ("sections", {"covered", "not_present", "not_extracted"}, {"not_extracted"}),
+            ("questions", {"answered", "not_reported", "uncertain"}, {"not_reported", "uncertain"}),
+        ):
+            entries = coverage.get(group, [])
+            if not isinstance(entries, list):
+                errors.append(f"result.coverage.{group} must be a list")
+                continue
+            for index, entry in enumerate(entries):
+                if not isinstance(entry, dict) or entry.get("status") not in allowed:
+                    errors.append(f"coverage.{group}[{index}] has missing/invalid status")
+                elif entry.get("status") in incomplete and not nonempty(entry.get("reason")):
+                    warnings.append(f"coverage.{group}[{index}] needs a reason for {entry.get('status')}")
+
     anchors = collect_anchors(data)
-    anchor_stats = {"total": len(anchors), "page_verified": 0, "quote_verified": 0, "quote_failed": 0}
+    anchor_stats = {"total": len(anchors), "page_verified": 0, "quote_verified": 0, "quote_failed": 0, "evidence_text_verified": 0, "evidence_text_failed": 0}
     if args.pages:
         try:
             source = load_json(args.pages)
@@ -210,6 +232,15 @@ def main(argv=None):
                     errors.append(f"{path}: quote not found on anchored page/block")
             else:
                 warnings.append(f"{path}: no short quote; page-only evidence is weaker")
+            evidence_text = parent.get("evidence_text")
+            if nonempty(evidence_text):
+                if canonical(evidence_text) in canonical(target_text):
+                    anchor_stats["evidence_text_verified"] += 1
+                else:
+                    anchor_stats["evidence_text_failed"] += 1
+                    errors.append(f"{path}: evidence_text not found on anchored page/block")
+            if parent.get("kind") == "reported" and not nonempty(quote) and not nonempty(evidence_text):
+                warnings.append(f"{path}: reported claim has neither quote nor evidence_text")
             claim = parent.get("claim") or parent.get("value") or parent.get("a")
             if isinstance(claim, str):
                 for number in NUMBER.findall(claim):
