@@ -15,9 +15,10 @@
       "claim": "被支撑的关键结论（简短）",
       "kind": "reported | inferred",
       "anchor": {
-        "page": "页码（物理页码，不是 PDF 偏移）",
+        "page": "PDF 文件页序（从 1 开始；若印刷页码不同，在 change_record 说明映射）",
         "section": "章节标题/编号",
         "paragraph": "章节内第几段（可选）",
+        "block_id": "prepare_paper.py 生成的稳定块号，如 p005-b02（可选，非出版方 ID）",
         "figure": "图表编号，如 Fig. 2",
         "table": "表编号，如 Table 1",
         "equation": "公式编号，如 Eq. 3",
@@ -116,4 +117,5 @@
 - 字段名用英文 snake_case 作为机器可读键；`value` 可用中英文混合，优先保留论文原词。
 - 缩写首次出现写全称；同义表述归并到 `synonyms`，避免重复条目与自相矛盾。
 - 数值写清单位；数字与原文一致，不得四舍五入到改变含义的精度。
-- 页码写**物理页码**；若 PDF 无页码，用"PDF 第 N 页"并注明。
+- 页码写 **PDF 文件页序**（从 1 开始）；若同时引用正文印刷页码，分别注明，不得混称。
+- 定稿前必须用 `scripts/validate_result.py --pages ... --case ...` 核验全部锚点与契约字段，报告保存为 `/app/output/verification.json`，详见 `references/verification.md`。

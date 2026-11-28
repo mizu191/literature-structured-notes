@@ -27,14 +27,14 @@ description: 将一篇真实科研论文转换为“与原文章节对齐、字�
 把中间产物放在 `/app/work/`，最终产物放在 `/app/output/`。
 
 1. **读输入与边界** —— 读 `case.json`、`task.md`，确定：`case_id`、论文真实路径、`output_contract` 声明的字段、任务类型（总结 / 翻译 / 问答 / 提取 / 核对 / 知识结构化）与评分所需证据范围。
-2. **抽取论文结构** —— 用 `pdf-text-tool` 提取正文文本，识别标题层级、段落、图表题注、公式编号，**保持原文出现顺序**。若为双栏 PDF，必须先确认提取顺序正确（见 `references/exception-handling.md`）。
-3. **建章节骨架** —— 按论文自己的章节列出骨架，逐章标注"目的 / 方法 / 结果 / 结论"，并保留章节间的承接关系（上一章的结论如何引出下一章）。
+2. **建立可核验源文本** —— 优先运行 `python /skills/weekly-skill/scripts/prepare_paper.py <论文真实路径> --out-dir /app/work`，生成带页码与稳定块号的 `paper-pages.json`、阅读顺序文本、版面文本和标题候选。若 Python/pdftotext 不可用，再用 `pdf-text-tool`，但必须保留 PDF 页序；扫描件按异常流程 OCR，不得猜写。
+3. **建章节骨架** —— 对照原文复核 `outline-candidates.json`（它只是启发式候选），按论文自己的章节列出骨架，逐章标注"目的 / 方法 / 结果 / 结论"，并保留章节间的承接关系。双栏论文须对照 `paper-layout.txt` 或渲染页确认阅读顺序。
 4. **逐章精读抽取** —— 对每个章节抽取：目的、方法/条件、结果、结论、以及支撑每条结果的关键证据（页码/段落/图表/公式）。
 5. **填论文卡片** —— 按统一字段抽取论文级信息（字段定义见 `references/output-schema.md`）：研究问题、数据、方法、主要发现、结论、局限、结论前提、关键图表、关键概念。
 6. **锚点回链** —— 每条关键结论按 `references/anchoring-rules.md` 附上原文定位（页 / 章节 / 段落 / 图表 / 公式 / 短引文）。
 7. **诚实标注边界** —— 区分四类：`reported`（原文明说）、`inferred`（原文隐含、由我推断）、`not_reported`（原文未报告）、`uncertain`（原文自相矛盾或表述不清，无法判断）。未报告 ≠ 不存在；不确定不得写成事实。
 8. **写 `result.json`** —— 按 `references/output-schema.md` 的封套写 `/app/output/result.json`，包含 `case_id`、所有 `output_contract` 字段、`status`、`sources`、`uncertainty`、`change_record`。
-9. **自检** —— 逐项核对 `references/quality-checklist.md` 的四项标准；如 Python 可用，运行 `scripts/validate_result.py /app/output/result.json` 校验结构。
+9. **机器核验 + 自检** —— 运行 `python /skills/weekly-skill/scripts/validate_result.py /app/output/result.json --pages /app/work/paper-pages.json --case /input/case.json --report /app/output/verification.json --warn`，逐条核对页码、块号、逐字短引文和 `output_contract` 覆盖；再逐项核对 `references/quality-checklist.md`。任何锚点错误须先修正；无法修正的结论删除或降级，并把状态改为 `partial`，不得带错声明成功。详细规则见 `references/verification.md`。
 10. **可编辑笔记（可选但推荐）** —— 另存一份 Markdown 笔记到 `/app/output/notes.md`（模板见 `templates/notes.md`）。若任务要求 Office/slide/图表交付，必须同时给出**真实渲染**的 PDF/PNG 预览（用 `office-renderer` 或 `pdf-render-tool`），不能只给源码文件。
 
 ## 输出契约（要点）

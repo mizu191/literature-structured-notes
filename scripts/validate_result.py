@@ -1,102 +1,247 @@
 #!/usr/bin/env python3
-"""Validate result.json against the literature-structured-notes envelope.
+"""Validate structured notes and independently verify their source anchors.
 
-Usage:
-    python validate_result.py <path-to-result.json> [--warn]
+Examples:
+    python validate_result.py /app/output/result.json --warn
+    python validate_result.py /app/output/result.json \
+        --pages /app/work/paper-pages.json --case /input/case.json \
+        --report /app/output/verification.json
 
-Exit code:
-    0  envelope is valid (hard requirements met; warnings may be printed)
-    1  a hard requirement is missing/malformed, or the file cannot be read/parsed
+Hard checks: JSON/envelope shape, status, case_id match when --case is given,
+output_contract field coverage, and (when --pages is given) page/block/quote
+verification for every anchor anywhere in the document.
 
-Hard requirements:
-    case_id (non-empty string), status (in enum), result (dict), sources (dict),
-    uncertainty (dict), change_record (list).
-
-Everything else only produces warnings, so a task-specific result.json that adds
-its own output_contract fields is not rejected.
-
-This script uses only the Python standard library.
+Exit codes: 0 = valid, 1 = validation/read failure, 2 = bad command line.
+Only the Python standard library is used.
 """
+import argparse
 import json
+import re
 import sys
+import unicodedata
+from pathlib import Path
 
 STATUS_ENUM = {"success", "partial", "failed", "stuck"}
 HARD_KEYS = ("case_id", "status", "result", "sources", "uncertainty", "change_record")
+CARD_KEYS = ("research_question", "key_findings", "conclusions", "limitations", "premises_for_conclusions")
+NUMBER = re.compile(r"(?<![\w])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?%?")
 
 
-def main(argv):
-    if not argv:
-        print("error: missing result.json path", file=sys.stderr)
-        return 2
-    path = argv[0]
-    warn = "--warn" in argv[1:]
+def load_json(path):
+    # utf-8-sig tolerates a UTF-8 BOM that some Windows editors add.
+    with open(path, "r", encoding="utf-8-sig") as handle:
+        return json.load(handle)
 
+
+def nonempty(value):
+    return value is not None and value != "" and value != [] and value != {}
+
+
+def canonical(value):
+    """Normalize extraction whitespace without changing wording or digits."""
+    text = unicodedata.normalize("NFKC", str(value)).replace("\u00ad", "")
+    text = re.sub(r"-\s*\n\s*", "", text)  # PDF line-break hyphenation
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def page_numbers(value):
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, int):
+        return [value]
+    if isinstance(value, str):
+        match = re.fullmatch(r"\s*(\d+)\s*[-–—]\s*(\d+)\s*", value)
+        if match:
+            start, end = int(match.group(1)), int(match.group(2))
+            return list(range(start, end + 1)) if start <= end else []
+        match = re.search(r"\d+", value)
+        return [int(match.group())] if match else []
+    return []
+
+
+def collect_anchors(node, path="$", parent=None, found=None):
+    if found is None:
+        found = []
+    if isinstance(node, dict):
+        if isinstance(node.get("anchor"), dict):
+            found.append((path + ".anchor", node["anchor"], node))
+        for key, value in node.items():
+            collect_anchors(value, f"{path}.{key}", node, found)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            collect_anchors(value, f"{path}[{index}]", parent, found)
+    return found
+
+
+def contract_fields(case):
+    contract = case.get("output_contract") if isinstance(case, dict) else None
+    if isinstance(contract, list):
+        return [item for item in contract if isinstance(item, str)]
+    if isinstance(contract, dict):
+        for key in ("fields", "required"):
+            if isinstance(contract.get(key), list):
+                return [item for item in contract[key] if isinstance(item, str)]
+        if isinstance(contract.get("properties"), dict):
+            return list(contract["properties"])
+    return []
+
+
+def field_present(data, dotted):
+    parts = dotted.split(".")
+    roots = [data]
+    if isinstance(data.get("result"), dict):
+        roots.append(data["result"])
+    for root in roots:
+        current = root
+        ok = True
+        for part in parts:
+            if not isinstance(current, dict) or part not in current:
+                ok = False
+                break
+            current = current[part]
+        if ok and nonempty(current):
+            return True
+    return False
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("result", help="Path to result.json")
+    parser.add_argument("--pages", help="paper-pages.json produced by prepare_paper.py")
+    parser.add_argument("--case", help="Original case.json for case_id and output_contract checks")
+    parser.add_argument("--report", help="Write a machine-readable verification report here")
+    parser.add_argument("--warn", action="store_true", help="Print warnings in text mode")
+    args = parser.parse_args(argv)
+
+    errors, warnings = [], []
     try:
-        # utf-8-sig tolerates a UTF-8 BOM that some Windows editors add.
-        with open(path, "r", encoding="utf-8-sig") as f:
-            data = json.load(f)
-    except FileNotFoundError:
-        print(f"error: file not found: {path}", file=sys.stderr)
+        data = load_json(args.result)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"error: cannot read valid JSON from {args.result}: {exc}", file=sys.stderr)
         return 1
-    except json.JSONDecodeError as e:
-        print(f"error: invalid JSON in {path}: {e}", file=sys.stderr)
-        return 1
-
     if not isinstance(data, dict):
         print("error: top-level value must be a JSON object", file=sys.stderr)
         return 1
 
-    problems = []
-
     for key in HARD_KEYS:
         if key not in data:
-            problems.append(f"missing required field: {key}")
-
+            errors.append(f"missing required field: {key}")
     if "case_id" in data and not (isinstance(data["case_id"], str) and data["case_id"].strip()):
-        problems.append("case_id must be a non-empty string")
-
+        errors.append("case_id must be a non-empty string")
     if "status" in data and data["status"] not in STATUS_ENUM:
-        problems.append(f"status must be one of {sorted(STATUS_ENUM)}, got {data['status']!r}")
-    if "status" in data and data["status"] != "success" and not data.get("status_reason"):
-        problems.append("non-success status should include status_reason")
+        errors.append(f"status must be one of {sorted(STATUS_ENUM)}, got {data['status']!r}")
+    if data.get("status") != "success" and not data.get("status_reason"):
+        errors.append("non-success status should include status_reason")
+    for key, expected in (("result", dict), ("sources", dict), ("uncertainty", dict), ("change_record", list)):
+        if key in data and not isinstance(data[key], expected):
+            errors.append(f"{key} must be {expected.__name__}")
 
-    if "result" in data and not isinstance(data["result"], dict):
-        problems.append("result must be an object")
-    if "sources" in data and not isinstance(data["sources"], dict):
-        problems.append("sources must be an object")
-    if "uncertainty" in data and not isinstance(data["uncertainty"], dict):
-        problems.append("uncertainty must be an object")
-    if "change_record" in data and not isinstance(data["change_record"], list):
-        problems.append("change_record must be a list")
-
-    if problems:
-        for p in problems:
-            print(f"error: {p}", file=sys.stderr)
-        return 1
-
-    # Warnings only.
-    warnings = []
-    ev = data.get("evidence")
-    if not isinstance(ev, list) or not ev:
-        warnings.append("evidence is empty; key conclusions should carry anchors")
-    else:
-        for i, item in enumerate(ev):
-            if not isinstance(item, dict) or not isinstance(item.get("anchor"), dict):
-                warnings.append(f"evidence[{i}] lacks an anchor object")
-
-    if not data.get("uncertainty"):
-        warnings.append("uncertainty is empty; report not_reported/uncertain/inferred where applicable")
-
-    if warn:
-        for w in warnings:
-            print(f"warning: {w}")
-    else:
-        if warnings:
-            print(f"ok: {path} ({len(warnings)} warning(s)); rerun with --warn to list them")
+    if data.get("status") in {"success", "partial"}:
+        result = data.get("result") if isinstance(data.get("result"), dict) else {}
+        card = result.get("paper_card")
+        if not isinstance(card, dict):
+            warnings.append("result.paper_card is missing; paper-level completeness cannot be shown")
         else:
-            print(f"ok: {path}")
-    return 0
+            for key in CARD_KEYS:
+                if not nonempty(card.get(key)):
+                    warnings.append(f"paper_card.{key} is empty or missing")
+        if not data.get("evidence"):
+            warnings.append("evidence is empty; key conclusions should carry anchors")
+
+    required_fields, missing_fields = [], []
+    if args.case:
+        try:
+            case = load_json(args.case)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"error: cannot read case JSON: {exc}", file=sys.stderr)
+            return 1
+        expected_id = case.get("case_id", case.get("id")) if isinstance(case, dict) else None
+        if expected_id is not None and data.get("case_id") != expected_id:
+            errors.append(f"case_id mismatch: result={data.get('case_id')!r}, input={expected_id!r}")
+        required_fields = contract_fields(case)
+        missing_fields = [field for field in required_fields if not field_present(data, field)]
+        for field in missing_fields:
+            errors.append(f"output_contract field missing or empty: {field}")
+
+    anchors = collect_anchors(data)
+    anchor_stats = {"total": len(anchors), "page_verified": 0, "quote_verified": 0, "quote_failed": 0}
+    if args.pages:
+        try:
+            source = load_json(args.pages)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"error: cannot read pages JSON: {exc}", file=sys.stderr)
+            return 1
+        page_map = {}
+        if isinstance(source, dict) and isinstance(source.get("pages"), list):
+            for page in source["pages"]:
+                if isinstance(page, dict) and isinstance(page.get("page"), int) and isinstance(page.get("text"), str):
+                    page_map[page["page"]] = page
+        if not page_map:
+            errors.append("pages JSON has no usable pages")
+        for path, anchor, parent in anchors:
+            numbers = page_numbers(anchor.get("page"))
+            if not numbers:
+                errors.append(f"{path}: missing or invalid PDF page")
+                continue
+            absent = [number for number in numbers if number not in page_map]
+            if absent:
+                errors.append(f"{path}: page(s) {absent} outside extracted page range")
+                continue
+            anchor_stats["page_verified"] += 1
+            selected = [page_map[number] for number in numbers]
+            target_text = "\n".join(page["text"] for page in selected)
+            block_id = anchor.get("block_id")
+            if block_id:
+                blocks = [block for page in selected for block in page.get("blocks", []) if block.get("block_id") == block_id]
+                if not blocks:
+                    errors.append(f"{path}: block_id {block_id!r} not found on anchored page(s)")
+                    continue
+                target_text = "\n".join(block.get("text", "") for block in blocks)
+            quote = anchor.get("quote")
+            if nonempty(quote):
+                if canonical(quote) in canonical(target_text):
+                    anchor_stats["quote_verified"] += 1
+                else:
+                    anchor_stats["quote_failed"] += 1
+                    errors.append(f"{path}: quote not found on anchored page/block")
+            else:
+                warnings.append(f"{path}: no short quote; page-only evidence is weaker")
+            claim = parent.get("claim") or parent.get("value") or parent.get("a")
+            if isinstance(claim, str):
+                for number in NUMBER.findall(claim):
+                    if number not in target_text:
+                        warnings.append(f"{path}: claim number {number!r} not visible in anchored text")
+    elif anchors:
+        warnings.append("anchors were not source-checked; pass --pages paper-pages.json")
+
+    report = {
+        "result": str(Path(args.result).resolve()),
+        "valid": not errors,
+        "errors": errors,
+        "warnings": warnings,
+        "anchors": anchor_stats,
+        "output_contract": {"required_fields": required_fields, "missing_fields": missing_fields},
+    }
+    if args.report:
+        report_path = Path(args.report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    for problem in errors:
+        print(f"error: {problem}", file=sys.stderr)
+    if args.warn:
+        for warning in warnings:
+            print(f"warning: {warning}")
+    print(json.dumps({
+        "valid": not errors,
+        "errors": len(errors),
+        "warnings": len(warnings),
+        "anchors": anchor_stats,
+        "missing_contract_fields": missing_fields,
+        "report": str(Path(args.report).resolve()) if args.report else None,
+    }, ensure_ascii=False))
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

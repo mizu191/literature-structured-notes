@@ -21,9 +21,11 @@ references/task-types.md         # 总结/翻译/问答/提取/核对/知识结�
 references/anchoring-rules.md    # 证据锚点规则（页/章节/段落/图表/公式/短引文）
 references/exception-handling.md # 扫描件/加密/双栏/图表缺失/超长/非中文等异常
 references/quality-checklist.md  # 对得上/留得住/找得回/用得上 四项自检
+references/verification.md       # 可重复的页级源文本与锚点核验流程
 templates/notes.md               # 可编辑 Markdown 笔记模板
 templates/result-envelope.json   # result.json 可复制骨架
-scripts/validate_result.py       # result.json 结构校验（仅标准库）
+scripts/prepare_paper.py         # PDF 分页/分块提取与标题候选（标准库 + pdftotext）
+scripts/validate_result.py       # 封套、契约字段、页码/块号/引文核验（仅标准库）
 assets/example/example.md        # 最小调用示例 + 基线对照（合成示意）
 README.md                        # 本说明
 ```
@@ -44,14 +46,14 @@ README.md                        # 本说明
 
 - **章节对齐**：按论文自己的章节建骨架（目的/方法/结果/结论/承接），禁止通用模板。
 - **统一卡片**：研究问题/数据/方法/发现/结论/局限/结论前提/图表/术语 九类字段，跨论文可比。
-- **证据回链**：每条结论给"页 + 章节 + 段落/图表/公式 + 短引文"锚点。
+- **证据回链**：每条结论给"PDF 页序 + 章节 + 块号/图表/公式 + 短引文"锚点。
 - **诚实边界**：区分 reported / inferred / not_reported / uncertain / conflicts。
-- **自检校验**：`python scripts/validate_result.py result.json [--warn]`，退出码 0 表示硬性要求满足。
+- **机器核验**：`prepare_paper.py` 生成页级源文本；`validate_result.py --pages ... --case ... --report verification.json` 验证每条引文、页码与契约字段。
 
 ## 依赖与条件
 
-- 运行环境需提供 PDF 文本/渲染工具（`pdf-text-tool`、`pdf-render-tool`、`ocr-tool` 等，由平台提供）。
-- `scripts/validate_result.py` 仅用 Python 标准库；Python 不可用时用 `references/quality-checklist.md` 人工核对。
+- 运行环境需提供 PDF 文本/渲染工具（`pdf-text-tool`、`pdf-render-tool`、`ocr-tool` 等，由平台提供）；自动提取脚本调用 `pdftotext`。
+- 两个 Python 脚本仅用标准库；Python 不可用时用 `references/quality-checklist.md` 人工核对，但不得声称已通过机器锚点核验。
 - 无第三方依赖、无需联网、无凭据要求。
 
 ## 失败处理与自检

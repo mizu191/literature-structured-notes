@@ -34,7 +34,7 @@
     "task_answer": {}
   },
   "evidence": [
-    { "claim": "", "kind": "reported", "anchor": { "page": 1, "section": "", "paragraph": 1, "quote": "" } }
+    { "claim": "", "kind": "reported", "anchor": { "page": 1, "section": "", "block_id": "p001-b01", "quote": "" } }
   ],
   "uncertainty": {
     "not_reported": [],
