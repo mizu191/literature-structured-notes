@@ -8,6 +8,7 @@
 - [ ] 每个章节的"目的/方法/结果/结论"确实对应原文该章内容，不是泛泛概括。
 - [ ] 章节间有 `next_link` 承接关系。
 - [ ] 摘要式结论没有脱离原文章节凭空出现。
+- [ ] 任务中的每个问题/提取项均有结果或明确的 `not_reported / uncertain`；原论文主章节无静默省略，省略项写明原因。
 
 ## B. 留得住（要素完备）
 
@@ -27,7 +28,7 @@
 - [ ] 数值、变量、方法与原文一致；无凭空数字。
 - [ ] `inferred` 与 `reported` 已区分，`inferred` 写了推断依据。
 - [ ] 找不到证据的结论已删除或降级为 `not_reported`。
-- [ ] 已用 `prepare_paper.py` 建立页级源文本，并用 `validate_result.py --pages ... --case ...` 验证全部锚点；`/app/output/verification.json` 中 `valid=true`。
+- [ ] 工具可用时已用 `prepare_paper.py` 建立页级源文本，并用 `validate_result.py --pages ... --case ...` 验证全部锚点，`verification.json` 中 `valid=true`；工具不可用时已记录 `verification_status=not_run`、原因和人工复核范围，未伪称机器通过。
 - [ ] 已区分"引文存在"与"引文足以支持结论"：机器核验通过后仍检查上下文、条件和适用范围。
 
 ## D. 用得上（可复用）

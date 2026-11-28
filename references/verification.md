@@ -49,7 +49,7 @@ python "$SKILL_DIR/scripts/validate_result.py" /app/output/result.json \
 
 1. 封套结构、状态与 `status_reason`；
 2. `case_id` 与输入一致；
-3. `output_contract` 声明字段存在且非空（顶层或 `result` 内均可）；
+3. `output_contract` 声明字段均已覆盖（顶层或 `result` 内均可；空列表/空对象可以是诚实结果，不强迫编造非空内容）；
 4. 递归收集所有 `anchor`，检查页码范围、可选 `block_id`、逐字短引文；
 5. 论文卡片的研究问题、主要发现、结论、局限、结论前提是否完整；
 6. 结论中的数字是否能在锚定文本中找到（警告级）。

@@ -34,8 +34,8 @@ README.md                        # 本说明
 
 1. 准备输入：`/input/case.json`（含 `case_id`、论文路径、`output_contract`）、`/input/task.md`、论文 PDF。
 2. Agent 加载本 Skill（`/skills/weekly-skill/SKILL.md`）。SKILL.md 中的 `references/`、`templates/`、`scripts/`、`assets/` 相对路径均相对于本技能根目录（`/skills/weekly-skill/`）解析。
-3. Agent 按 SKILL.md 工作流执行：读输入 → 抽结构 → 建章节骨架 → 逐章精读 → 填卡片 → 锚点回链 → 标注边界 → 写 result.json → 自检。
-4. 输出：`/app/output/result.json`（机器可读结果）+ `/app/output/notes.md`（可编辑笔记，可选渲染 PDF/PNG 预览）。
+3. Agent 按 SKILL.md 工作流执行：读输入后**立即写入部分结果**，随后增量完成主任务、章节覆盖、锚点回链与自检；工具失败不阻塞主任务，预算不足时保留诚实的 `partial`。
+4. 输出：`/app/output/result.json`（机器可读结果）+ `/app/output/verification.json`（工具可用时的核验报告）+ 按需生成 `/app/output/notes.md`。
 
 ## 输入输出契约
 
@@ -45,7 +45,8 @@ README.md                        # 本说明
 ## 关键方法
 
 - **章节对齐**：按论文自己的章节建骨架（目的/方法/结果/结论/承接），禁止通用模板。
-- **统一卡片**：研究问题/数据/方法/发现/结论/局限/结论前提/图表/术语 九类字段，跨论文可比。
+- **统一卡片**：研究问题/数据/方法/发现/结论/局限/结论前提/图表/术语 九类字段，供总结与跨论文比较；聚焦问答、翻译等任务不强制无关卡片字段。
+- **预算与增量保存**：先落盘 `partial`，按“主任务 > 契约字段 > 锚点 > 扩展卡片 > 预览”分配预算，中断也有可用结果。
 - **证据回链**：每条结论给"PDF 页序 + 章节 + 块号/图表/公式 + 短引文"锚点。
 - **诚实边界**：区分 reported / inferred / not_reported / uncertain / conflicts。
 - **机器核验**：`prepare_paper.py` 生成页级源文本；`validate_result.py --pages ... --case ... --report verification.json` 验证每条引文、页码与契约字段。

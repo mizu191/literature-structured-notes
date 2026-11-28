@@ -99,7 +99,9 @@ def field_present(data, dotted):
                 ok = False
                 break
             current = current[part]
-        if ok and nonempty(current):
+        if ok:
+            # Contract coverage means the field is present. Empty lists/objects can be
+            # honest results (e.g. no conflicts reported) and must not force fabrication.
             return True
     return False
 
@@ -139,14 +141,16 @@ def main(argv=None):
     if data.get("status") in {"success", "partial"}:
         result = data.get("result") if isinstance(data.get("result"), dict) else {}
         card = result.get("paper_card")
-        if not isinstance(card, dict):
-            warnings.append("result.paper_card is missing; paper-level completeness cannot be shown")
-        else:
+        if isinstance(card, dict):
             for key in CARD_KEYS:
                 if not nonempty(card.get(key)):
                     warnings.append(f"paper_card.{key} is empty or missing")
-        if not data.get("evidence"):
-            warnings.append("evidence is empty; key conclusions should carry anchors")
+        elif "chapter_notes" in result:
+            # Chapter-aligned notes need the comparable paper-level card. Do not
+            # force an irrelevant full card onto focused QA/translation/extraction tasks.
+            warnings.append("result.paper_card is missing from chapter-aligned notes")
+        if not data.get("evidence") and not collect_anchors(result):
+            warnings.append("no anchors found; key conclusions should carry source evidence")
 
     required_fields, missing_fields = [], []
     if args.case:
@@ -161,7 +165,7 @@ def main(argv=None):
         required_fields = contract_fields(case)
         missing_fields = [field for field in required_fields if not field_present(data, field)]
         for field in missing_fields:
-            errors.append(f"output_contract field missing or empty: {field}")
+            errors.append(f"output_contract field missing: {field}")
 
     anchors = collect_anchors(data)
     anchor_stats = {"total": len(anchors), "page_verified": 0, "quote_verified": 0, "quote_failed": 0}
