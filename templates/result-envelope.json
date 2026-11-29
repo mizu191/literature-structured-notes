@@ -31,14 +31,10 @@
         "key_evidence": []
       }
     ],
-    "task_answer": {},
-    "coverage": {
-      "sections": [],
-      "questions": []
-    }
+    "task_answer": {}
   },
   "evidence": [
-    { "claim": "", "kind": "reported", "support": "", "evidence_text": "", "anchor": { "page": 1, "section": "", "block_id": "p001-b01", "quote": "" } }
+    { "claim": "", "kind": "reported", "anchor": { "page": 1, "section": "", "paragraph": 1, "quote": "" } }
   ],
   "uncertainty": {
     "not_reported": [],

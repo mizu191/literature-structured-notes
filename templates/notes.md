@@ -51,12 +51,6 @@
 |---|---|---|---|
 | {…} | {…} | {…} | [页…] |
 
-## 覆盖清单
-
-| 章节/问题 | 状态 | 未覆盖原因 |
-|---|---|---|
-| {…} | {covered/answered/not_present/not_extracted/not_reported/uncertain} | {…} |
-
 ## 证据与边界
 
 - **原文明说（reported）**：{…}
