@@ -36,7 +36,7 @@ python "$SKILL_DIR/scripts/prepare_paper.py" "$PAPER" --out-dir /app/work
 - 跨页结论可用 `"page": "5-6"`，但引文须确实位于该范围。
 - 数字结论优先锚到包含该数字的页/块；脚本会检查 claim 中数字是否出现在锚定文本，找不到会警告。
 
-## 3. 提交前强制校验
+## 3. 工具可用时的核验（不阻塞主任务）
 
 ```bash
 python "$SKILL_DIR/scripts/validate_result.py" /app/output/result.json \
