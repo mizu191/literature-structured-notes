@@ -32,7 +32,7 @@ README.md                        # 本说明
 
 1. 准备输入：`/input/case.json`（含 `case_id`、论文路径、`output_contract`）、`/input/task.md`、论文 PDF。
 2. Agent 加载本 Skill（`/skills/weekly-skill/SKILL.md`）。SKILL.md 中的 `references/`、`templates/`、`scripts/`、`assets/` 相对路径均相对于本技能根目录（`/skills/weekly-skill/`）解析。
-3. Agent 按 SKILL.md 工作流执行：读输入 → 抽结构 → 建章节骨架 → 逐章精读 → 填卡片 → 锚点回链 → 标注边界 → 写 result.json → 自检。
+3. Agent 按 SKILL.md 工作流执行：读输入后立即写入部分结果，再增量完成主任务、章节覆盖、锚点回链与自检；预算不足或中断时保留诚实的 `partial`。
 4. 输出：`/app/output/result.json`（机器可读结果）+ `/app/output/notes.md`（可编辑笔记，可选渲染 PDF/PNG 预览）。
 
 ## 输入输出契约
@@ -46,6 +46,7 @@ README.md                        # 本说明
 - **统一卡片**：研究问题/数据/方法/发现/结论/局限/结论前提/图表/术语 九类字段，跨论文可比。
 - **证据回链**：每条结论给"页 + 章节 + 段落/图表/公式 + 短引文"锚点。
 - **诚实边界**：区分 reported / inferred / not_reported / uncertain / conflicts。
+- **主任务与增量保存**：先落盘 `partial`，按“主任务 > 契约字段 > 锚点 > 扩展卡片 > 预览”分配预算；聚焦问答、翻译等任务不强制无关卡片字段。
 - **自检校验**：`python scripts/validate_result.py result.json [--warn]`，退出码 0 表示硬性要求满足。
 
 ## 依赖与条件

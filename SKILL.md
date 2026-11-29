@@ -27,15 +27,17 @@ description: 将一篇真实科研论文转换为“与原文章节对齐、字�
 把中间产物放在 `/app/work/`，最终产物放在 `/app/output/`。
 
 1. **读输入与边界** —— 读 `case.json`、`task.md`，确定：`case_id`、论文真实路径、`output_contract` 声明的字段、任务类型（总结 / 翻译 / 问答 / 提取 / 核对 / 知识结构化）与评分所需证据范围。
-2. **抽取论文结构** —— 用 `pdf-text-tool` 提取正文文本，识别标题层级、段落、图表题注、公式编号，**保持原文出现顺序**。若为双栏 PDF，必须先确认提取顺序正确（见 `references/exception-handling.md`）。
-3. **建章节骨架** —— 按论文自己的章节列出骨架，逐章标注"目的 / 方法 / 结果 / 结论"，并保留章节间的承接关系（上一章的结论如何引出下一章）。
-4. **逐章精读抽取** —— 对每个章节抽取：目的、方法/条件、结果、结论、以及支撑每条结果的关键证据（页码/段落/图表/公式）。
-5. **填论文卡片** —— 按统一字段抽取论文级信息（字段定义见 `references/output-schema.md`）：研究问题、数据、方法、主要发现、结论、局限、结论前提、关键图表、关键概念。
-6. **锚点回链** —— 每条关键结论按 `references/anchoring-rules.md` 附上原文定位（页 / 章节 / 段落 / 图表 / 公式 / 短引文）。
-7. **诚实标注边界** —— 区分四类：`reported`（原文明说）、`inferred`（原文隐含、由我推断）、`not_reported`（原文未报告）、`uncertain`（原文自相矛盾或表述不清，无法判断）。未报告 ≠ 不存在；不确定不得写成事实。
-8. **写 `result.json`** —— 按 `references/output-schema.md` 的封套写 `/app/output/result.json`，包含 `case_id`、所有 `output_contract` 字段、`status`、`sources`、`uncertainty`、`change_record`。
-9. **自检** —— 逐项核对 `references/quality-checklist.md` 的四项标准；如 Python 可用，运行 `scripts/validate_result.py /app/output/result.json` 校验结构。
-10. **可编辑笔记（可选但推荐）** —— 另存一份 Markdown 笔记到 `/app/output/notes.md`（模板见 `templates/notes.md`）。若任务要求 Office/slide/图表交付，必须同时给出**真实渲染**的 PDF/PNG 预览（用 `office-renderer` 或 `pdf-render-tool`），不能只给源码文件。
+2. **先保存可交付的部分结果** —— 立即按 `templates/result-envelope.json` 创建 `/app/output/result.json`：写入真实 `case_id`、`sources`、空而明确的任务结构、`uncertainty`、`change_record`，暂标 `status=partial` 并说明“正在解析”。每完成一个问题或章节就更新一次，避免超时导致完全没有结果。
+3. **抽取论文结构** —— 用 `pdf-text-tool` 提取正文文本，识别标题层级、段落、图表题注、公式编号，**保持原文出现顺序**。若为双栏 PDF，必须先确认提取顺序正确（见 `references/exception-handling.md`）。工具失败不阻塞主任务，在 `change_record` 记录原因与降级方式。
+4. **建章节与问题覆盖清单** —— 按论文自己的章节列出骨架，逐章标注“目的 / 方法 / 结果 / 结论”，保留章节承接关系；同时列出任务中的全部问题或提取项，避免静默遗漏。
+5. **主任务优先** —— 按 `references/task-types.md` 先完成题目明确要求的结果：翻译逐段译、问答逐题答、提取逐项核对。只有“总结 / 结构化笔记”或 `output_contract` 明确要求时，才展开完整 `chapter_notes` 与九字段 `paper_card`；不得为无关卡片字段牺牲主任务。
+6. **逐章/逐项抽取** —— 对所需章节或问题抽取目的、方法/条件、结果、结论与关键证据；数值带单位，限制条件和结论前提必须保留。
+7. **锚点回链与边界** —— 每条关键结论按 `references/anchoring-rules.md` 附上原文定位（页 / 章节 / 段落 / 图表 / 公式 / 短引文）。区分 `reported`、`inferred`、`not_reported`、`uncertain`；未报告 ≠ 不存在，不确定不得写成事实。
+8. **更新最终结果与状态** —— 覆盖全部 `output_contract` 字段（字段存在即可；确无内容时保留空结构并说明，禁止为“非空”编造），检查覆盖清单，依据实际完成度写 `success / partial / failed / stuck` 与原因。
+9. **自检** —— 逐项核对 `references/quality-checklist.md` 的四项标准；如 Python 可用，运行 `scripts/validate_result.py /app/output/result.json` 校验结构。脚本失败不阻塞已完成的笔记，记录原因即可。
+10. **可编辑笔记（按任务与预算决定）** —— 需要时另存 `/app/output/notes.md`（模板见 `templates/notes.md`）。若任务要求 Office/slide/图表交付，必须同时给出真实渲染的 PDF/PNG 预览；预算不足时优先保住 `result.json` 与证据，不牺牲主任务。
+
+**预算优先级**：主任务答案 > `output_contract` 字段 > 证据锚点 > 论文卡片扩展 > 排版预览。执行预算为 64 次请求、900 秒时，先完成覆盖再深化细节；任何时候中断都必须留下诚实的部分结果。
 
 ## 输出契约（要点）
 
@@ -66,7 +68,7 @@ description: 将一篇真实科研论文转换为“与原文章节对齐、字�
 | 提取 / 核对 | `items`: `[{item, value, anchor, status}]` | `status` 区分 `confirmed` / `not_found` / `conflicting` |
 | 知识结构化 | `concepts` + `relations` | 每条概念/关系回源，术语归并无重复矛盾 |
 
-**无论哪种类型，`result` 都必须同时带上 `paper_card`**（至少含 `research_question` / `key_findings` / `conclusions` / `limitations` / `premises_for_conclusions`），因为"留得住"要求记录论文级要素，缺了即为不完整。
+**`paper_card` 按需展开**：总结/结构化笔记必须含完整卡片与 `chapter_notes`；其他任务只填 `output_contract` 或题目要求的论文级字段，不强制九字段全套。这样既不漏“留得住”的核心要素，也避免在翻译、问答等聚焦任务中浪费预算。
 
 ## 可复用抽取提示（逐章逐字段，直接套用）
 

@@ -1,6 +1,6 @@
 # 任务类型与结果契约
 
-每个案例先读 `task.md` 判断任务类型，`result` 按对应形状输出。无论哪种类型，`result` 都必须携带 `paper_card`（至少含 research_question / key_findings / conclusions / limitations / premises_for_conclusions），封套字段（case_id / status / evidence / uncertainty / sources / change_record）始终齐全。
+每个案例先读 `task.md` 判断任务类型，`result` 按对应形状输出。封套字段（case_id / status / evidence / uncertainty / sources / change_record）始终齐全。**主任务优先**：只有总结/结构化笔记或 `output_contract` 明确要求时才展开完整 `paper_card`；翻译、问答、提取、核对、知识结构化任务不被迫填写无关卡片字段，但研究问题、关键发现、结论、局限、结论前提等与所答问题直接相关的内容仍须保留。
 
 ## 1. 总结 / 结构化笔记（literature_summary / notes）
 
